@@ -1,6 +1,6 @@
 {
-  "name": "NierenKlar",
-  "short_name": "NierenKlar",
+  "name": "Kalium-Phosphat-Cecker",
+  "short_name": "K-P-Cecker",
   "description": "Mahlzeiten-Analyse für Kalium, Phosphat, Calcium und WW-Punkte.",
   "start_url": "/Kalium-Phosphat-Checker/",
   "scope": "/Kalium-Phosphat-Checker/",
