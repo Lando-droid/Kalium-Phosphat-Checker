@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NierenKlar – Dialyse & Ernährungs-Assistent</title>
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --green: #16a34a;
+      --yellow: #d97706;
+      --red: #dc2626;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn { background: rgba(255,255,255,0.18); color: #fff; border: none; border-radius: 8px; padding: 7px 10px; font-size: 0.85rem; cursor: pointer; font-weight: 600; }
+    .icon-btn:active { background: rgba(255,255,255,0.3); }
+
+    main { max-width: 640px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--card); border-radius: var(--radius); padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border: 1px solid var(--border); }
+    .card h2 { margin: 0 0 10px 0; font-size: 1.05rem; color: var(--primary-dark); }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { flex: 1; min-width: 130px; padding: 12px 14px; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.15s; }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #e6f4f1; color: var(--primary-dark); border: 1px solid #b8ded7; }
+    .btn-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .btn-small { padding: 8px 10px; font-size: 0.82rem; min-width: auto; flex: none; }
+
+    input[type="text"], input[type="number"], input[type="password"], textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; margin-top: 6px; background: #fff;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--muted); display: block; margin-top: 10px; }
+
+    .preview-box { margin-top: 12px; text-align: center; display: none; }
+    .preview-box img { max-width: 100%; max-height: 240px; border-radius: 10px; border: 1px solid var(--border); }
+
+    .traffic-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; color: #fff; text-transform: uppercase; }
+    .traffic-gruen { background: var(--green); }
+    .traffic-gelb { background: var(--yellow); }
+    .traffic-rot { background: var(--red); }
+
+    .grid-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+    .stat-box { background: var(--bg); padding: 10px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+    .stat-box .val { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+    .stat-box .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .progress-group { margin-bottom: 10px; }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .progress-bar { width: 100%; height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.3s ease; }
+    .progress-fill.warn { background: var(--yellow); }
+    .progress-fill.over { background: var(--red); }
+
+    .log-item { border-bottom: 1px solid var(--border); padding: 10px 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .log-item:last-child { border-bottom: none; }
+    .log-info { flex: 1; }
+    .log-title { font-weight: 600; font-size: 0.95rem; }
+    .log-meta { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .muted-note { font-size: 0.78rem; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border-radius: var(--radius); max-width: 480px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .modal h3 { margin: 0 0 10px 0; font-size: 1.1rem; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 999px; font-size: 0.88rem; display: none; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>NierenKlar</h1>
+  <div class="header-actions">
+    <button class="icon-btn" onclick="openModal('settingsModal')">⚙ Limits / Key</button>
+  </div>
+</header>
+
+<main>
+  <!-- Foto-Analyse -->
+  <section class="card">
+    <h2>Mahlzeit fotografieren & analysieren</h2>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="document.getElementById('cameraInput').click()">📷 Foto aufnehmen</button>
+      <button class="btn btn-secondary" onclick="document.getElementById('galleryInput').click()">🖼 Aus Galerie wählen</button>
+    </div>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event)" />
+    <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
+
+    <div class="preview-box" id="previewBox">
+      <img id="previewImg" src="" alt="Vorschau" />
+    </div>
+
+    <label for="mealNote">Optionale Notiz (z. B. Menge, Produktname, ohne Salz)</label>
+    <input type="text" id="mealNote" placeholder="z. B. 1 Proteinriegel 50g, Hausmarke" />
+
+    <div style="margin-top: 12px;">
+      <button class="btn btn-primary" style="width: 100%;" id="analyzeBtn" onclick="analyzeMeal()">🔍 Nährwerte & Punkte analysieren</button>
+    </div>
+    <p class="muted-note">
+      Hinweis: Alle Werte sind KI-Schätzungen zur Orientierung und ersetzen keine ärztliche Beratung oder offizielle Nährwerttabellen.
+    </p>
+  </section>
+
+  <!-- Analyse-Ergebnis -->
+  <section class="card hidden" id="resultCard">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <h2 style="margin:0;" id="resName">Ergebnis</h2>
+      <span id="resTraffic" class="traffic-badge traffic-gruen">Grün</span>
+    </div>
+    <p class="muted-note" id="resReason" style="margin-top:6px;"></p>
+
+    <div class="grid-stats">
+      <div class="stat-box">
+        <div class="val" id="resPotassium">0 mg</div>
+        <div class="lbl">Kalium (ca.)</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="resPhosphate">0 mg</div>
+        <div class="lbl">Phosphat (ca.)</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="resCalcium">0 mg</div>
+        <div class="lbl">Calcium (ca.)</div>
+      </div>
+      <div class="stat-box">
+        <div class="val" id="resWw">0 Pkt.</div>
+        <div class="lbl">WW-Punkte (ca.)</div>
+      </div>
+    </div>
+
+    <p class="muted-note" id="resWwNote"></p>
+
+    <div class="btn-row" style="margin-top: 12px;">
+      <button class="btn btn-primary" onclick="saveResultToLog()">➕ Ins Tages-Logbuch übernehmen</button>
+    </div>
+  </section>
+
+  <!-- Tagesübersicht -->
+  <section class="card">
+    <h2>Heute (<span id="todayLabel"></span>)</h2>
+    <div class="progress-group">
+      <div class="progress-header"><span>Kalium</span><span id="sumPotassium">0 / 2000 mg</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="barPotassium" style="width:0%"></div></div>
+    </div>
+    <div class="progress-group">
+      <div class="progress-header"><span>Phosphat</span><span id="sumPhosphate">0 / 800 mg</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="barPhosphate" style="width:0%"></div></div>
+    </div>
+    <div class="progress-group">
+      <div class="progress-header"><span>Calcium</span><span id="sumCalcium">0 / 1000 mg</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="barCalcium" style="width:0%"></div></div>
+    </div>
+    <div class="progress-group" style="margin-bottom:0;">
+      <div class="progress-header"><span>WW-Punkte (ca.)</span><span id="sumWw">0 / 23 Pkt.</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="barWw" style="width:0%"></div></div>
+    </div>
+  </section>
+
+  <!-- Logbuch & Backup -->
+  <section class="card">
+    <h2>Tages-Logbuch & Sicherung</h2>
+    <div id="logList"></div>
+
+    <div class="btn-row" style="margin-top: 14px;">
+      <button class="btn btn-secondary btn-small" onclick="openModal('textBackupModal')">📋 Backup per Text</button>
+      <button class="btn btn-secondary btn-small" onclick="exportCSV()">📄 CSV</button>
+      <button class="btn btn-secondary btn-small" onclick="exportJSON()">💾 JSON-Datei</button>
+      <button class="btn btn-danger btn-small" onclick="clearToday()">🗑 Tag leeren</button>
+    </div>
+  </section>
+</main>
+
+<!-- Modal: Tageslimits & API-Key -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <h3>Tageslimits & Gemini API-Key</h3>
+    <label for="apiKeyInput">Eigener Gemini API-Key (wird nur lokal gespeichert)</label>
+    <input type="password" id="apiKeyInput" placeholder="AIza..." />
+
+    <label for="limPotassium">Tageslimit Kalium (mg)</label>
+    <input type="number" id="limPotassium" value="2000" />
+
+    <label for="limPhosphate">Tageslimit Phosphat (mg)</label>
+    <input type="number" id="limPhosphate" value="800" />
+
+    <label for="limCalcium">Tageslimit Calcium (mg)</label>
+    <input type="number" id="limCalcium" value="1000" />
+
+    <label for="limWw">Tagesbudget WW-Punkte</label>
+    <input type="number" id="limWw" value="23" />
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-small" onclick="closeModal('settingsModal')">Abbrechen</button>
+      <button class="btn btn-primary btn-small" onclick="saveSettings()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Backup per Text (Smartphone) -->
+<div class="modal-backdrop" id="textBackupModal">
+  <div class="modal">
+    <h3>Backup per Text (Smartphone)</h3>
+    <p class="muted-note" style="margin-top:0;">
+      Kopiere deine Daten als Text in eine Notiz-App oder füge ein gespeichertes Backup hier wieder ein.
+    </p>
+    <textarea id="backupTextarea" rows="7" placeholder="Hier erscheint das JSON-Backup oder du fügst deins hier ein..."></textarea>
+    <div class="btn-row" style="margin-top: 10px;">
+      <button class="btn btn-primary btn-small" onclick="copyBackupText()">📋 JSON-Backup kopieren</button>
+      <button class="btn btn-secondary btn-small" onclick="importBackupText()">📥 Backup übernehmen</button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary btn-small" onclick="closeModal('textBackupModal')">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const STORAGE_KEY = 'nierenklar_data_v1';
+  let currentImageBase64 = null;
+  let currentImageMime = 'image/jpeg';
+  let lastAnalysis = null;
+
+  let state = {
+    apiKey: '',
+    limits: { potassium: 2000, phosphate: 800, calcium: 1000, ww: 23 },
+    logs: []
+  };
+
+  function getTodayISO() {
+    const d = new Date();
+    return d.toISOString().split('T')[0];
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 2800);
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state.apiKey = parsed.apiKey || '';
+        state.limits = { ...state.limits, ...(parsed.limits || {}) };
+        state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+      }
+    } catch (e) { console.error(e); }
+    renderAll();
+  }
+
+  function persistState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function openModal(id) {
+    if (id === 'settingsModal') {
+      document.getElementById('apiKeyInput').value = state.apiKey || '';
+      document.getElementById('limPotassium').value = state.limits.potassium;
+      document.getElementById('limPhosphate').value = state.limits.phosphate;
+      document.getElementById('limCalcium').value = state.limits.calcium;
+      document.getElementById('limWw').value = state.limits.ww;
+    }
+    if (id === 'textBackupModal') {
+      const exportObj = { limits: state.limits, logs: state.logs };
+      document.getElementById('backupTextarea').value = JSON.stringify(exportObj, null, 2);
+    }
+    document.getElementById(id).classList.add('open');
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  function saveSettings() {
+    state.apiKey = document.getElementById('apiKeyInput').value.trim();
+    state.limits.potassium = parseInt(document.getElementById('limPotassium').value, 10) || 2000;
+    state.limits.phosphate = parseInt(document.getElementById('limPhosphate').value, 10) || 800;
+    state.limits.calcium = parseInt(document.getElementById('limCalcium').value, 10) || 1000;
+    state.limits.ww = parseInt(document.getElementById('limWw').value, 10) || 23;
+    persistState();
+    renderAll();
+    closeModal('settingsModal');
+    showToast('Einstellungen gespeichert');
+  }
+
+  function handleImageSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    currentImageMime = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const dataUrl = e.target.result;
+      document.getElementById('previewImg').src = dataUrl;
+      document.getElementById('previewBox').style.display = 'block';
+      currentImageBase64 = dataUrl.split(',')[1];
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function analyzeMeal() {
+    if (!state.apiKey) {
+      showToast('Bitte zuerst deinen Gemini API-Key eingeben');
+      openModal('settingsModal');
+      return;
+    }
+    if (!currentImageBase64) {
+      showToast('Bitte zuerst ein Foto aufnehmen oder wählen');
+      return;
+    }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Analysiere...';
+
+    const note = document.getElementById('mealNote').value.trim();
+    const prompt = `Du bist ein Ernährungsassistent für Dialysepatienten. Analysiere das Foto der Mahlzeit${note ? ' (Hinweis des Nutzers: ' + note + ')' : ''}.
+Schätze die Nährwerte so realistisch wie möglich für die abgebildete Portion.
+Gib die Antwort AUSSCHLIESSLICH als gültiges JSON-Objekt ohne Markdown-Codeblock zurück, mit exakt diesen Feldern:
+{
+  "name": "Kurzer Name der Speise",
+  "potassiumMg": 0,
+  "phosphateMg": 0,
+  "calciumMg": 0,
+  "wwPoints": 0,
+  "trafficLight": "gruen|gelb|rot",
+  "reason": "Kurze Begründung zu Kalium, Phosphat, Calcium für Dialysepatienten",
+  "wwNote": "Kurzer Hinweis zur WW-Punkte-Schätzung"
+}`;
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: currentImageMime, data: currentImageBase64 } }
+            ]
+          }]
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'API-Fehler');
+
+      let text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const parsed = JSON.parse(text);
+
+      lastAnalysis = {
+        id: Date.now(),
+        date: getTodayISO(),
+        time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }),
+        name: parsed.name || 'Mahlzeit',
+        potassiumMg: Number(parsed.potassiumMg) || 0,
+        phosphateMg: Number(parsed.phosphateMg) || 0,
+        calciumMg: Number(parsed.calciumMg) || 0,
+        wwPoints: Number(parsed.wwPoints) || 0,
+        trafficLight: parsed.trafficLight || 'gelb',
+        reason: parsed.reason || '',
+        wwNote: parsed.wwNote || ''
+      };
+
+      displayResult(lastAnalysis);
+    } catch (err) {
+      alert('Fehler bei der Analyse: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Nährwerte & Punkte analysieren';
+    }
+  }
+
+  function displayResult(item) {
+    document.getElementById('resName').textContent = item.name;
+    document.getElementById('resPotassium').textContent = `${item.potassiumMg} mg`;
+    document.getElementById('resPhosphate').textContent = `${item.phosphateMg} mg`;
+    document.getElementById('resCalcium').textContent = `${item.calciumMg} mg`;
+    document.getElementById('resWw').textContent = `${item.wwPoints} Pkt.`;
+    document.getElementById('resReason').textContent = item.reason;
+    document.getElementById('resWwNote').textContent = item.wwNote;
+
+    const badge = document.getElementById('resTraffic');
+    badge.className = 'traffic-badge traffic-' + item.trafficLight;
+    badge.textContent = item.trafficLight === 'gruen' ? 'Grün' : (item.trafficLight === 'rot' ? 'Rot' : 'Gelb');
+
+    document.getElementById('resultCard').classList.remove('hidden');
+  }
+
+  function saveResultToLog() {
+    if (!lastAnalysis) return;
+    state.logs.unshift({ ...lastAnalysis });
+    persistState();
+    renderAll();
+    document.getElementById('resultCard').classList.add('hidden');
+    showToast('Ins Tages-Logbuch gespeichert');
+  }
+
+  function deleteLogItem(id) {
+    state.logs = state.logs.filter(i => i.id !== id);
+    persistState();
+    renderAll();
+  }
+
+  function clearToday() {
+    if (!confirm('Alle heutigen Einträge wirklich löschen?')) return;
+    const today = getTodayISO();
+    state.logs = state.logs.filter(i => i.date !== today);
+    persistState();
+    renderAll();
+    showToast('Heutige Einträge gelöscht');
+  }
+
+  function updateBar(val, limit, barId, textId, unit) {
+    const pct = Math.min(100, Math.round((val / Math.max(1, limit)) * 100));
+    const bar = document.getElementById(barId);
+    bar.style.width = pct + '%';
+    bar.className = 'progress-fill' + (val > limit ? ' over' : (pct >= 80 ? ' warn' : ''));
+    document.getElementById(textId).textContent = `${val} / ${limit} ${unit}`;
+  }
+
+  function renderAll() {
+    const today = getTodayISO();
+    document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('de-DE');
+
+    const todaysLogs = state.logs.filter(i => i.date === today);
+    const sumK = todaysLogs.reduce((s, i) => s + (Number(i.potassiumMg) || 0), 0);
+    const sumP = todaysLogs.reduce((s, i) => s + (Number(i.phosphateMg) || 0), 0);
+    const sumCa = todaysLogs.reduce((s, i) => s + (Number(i.calciumMg) || 0), 0);
+    const sumWw = todaysLogs.reduce((s, i) => s + (Number(i.wwPoints) || 0), 0);
+
+    updateBar(sumK, state.limits.potassium, 'barPotassium', 'sumPotassium', 'mg');
+    updateBar(sumP, state.limits.phosphate, 'barPhosphate', 'sumPhosphate', 'mg');
+    updateBar(sumCa, state.limits.calcium, 'barCalcium', 'sumCalcium', 'mg');
+    updateBar(sumWw, state.limits.ww, 'barWw', 'sumWw', 'Pkt.');
+
+    const list = document.getElementById('logList');
+    if (todaysLogs.length === 0) {
+      list.innerHTML
