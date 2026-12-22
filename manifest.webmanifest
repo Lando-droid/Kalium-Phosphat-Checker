@@ -1,0 +1,18 @@
+{
+  "name": "NierenKlar",
+  "short_name": "NierenKlar",
+  "description": "Mahlzeiten-Analyse für Kalium, Phosphat, Calcium und WW-Punkte.",
+  "start_url": "/Kalium-Phosphat-Checker/",
+  "scope": "/Kalium-Phosphat-Checker/",
+  "display": "standalone",
+  "background_color": "#f4f7f6",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
